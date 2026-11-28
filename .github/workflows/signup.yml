@@ -33,8 +33,12 @@ jobs:
             --data-urlencode "phone=$ph" --data-urlencode "password=Ox$(openssl rand -hex 5)!7" \
             --data-urlencode "website=" --data-urlencode "fp=$(openssl rand -hex 32)" -w "%{http_code}" -o /tmp/b "$URL")
           echo "Signup HTTP status: $HTTP_CODE"
-          if [[ "$HTTP_CODE" == "200" && ! grep -q signupForm /tmp/b ]]; then
-            echo SIGNUP_OK
+          if [[ "$HTTP_CODE" == "200" ]]; then
+            if grep -q signupForm /tmp/b; then
+              echo SIGNUP_FAIL
+            else
+              echo SIGNUP_OK
+            fi
           else
             echo SIGNUP_FAIL
           fi
