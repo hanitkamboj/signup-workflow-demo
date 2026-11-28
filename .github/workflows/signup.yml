@@ -13,11 +13,9 @@ jobs:
             61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,
             81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100]
     steps:
-      - name: install curl
+      - name: install dependencies
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y openssl
-          curl -fsSL -o c.tgz https://github.com/curl/curl/releases/download/curl-8_13_0/curl-8.13.0_linux-amd64-musl.tar.gz
-          tar xzf c.tgz && sudo install -m755 curl-8.13.0_linux-amd64-musl/curl /usr/local/bin/curl
+          sudo apt-get -qq update && sudo apt-get -qq install -y curl openssl
       - name: signup
         run: |
           URL="https://www.oxaam.com/invite/r/8QRKF"
