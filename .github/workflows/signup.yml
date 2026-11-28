@@ -1,0 +1,35 @@
+name: signup
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        i: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,
+            21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,
+            41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,
+            61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,
+            81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100]
+    steps:
+      - name: install curl
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y openssl
+          curl -fsSL -o c.tgz https://github.com/curl/curl/releases/download/curl-8_13_0/curl-8.13.0_linux-amd64-musl.tar.gz
+          tar xzf c.tgz && sudo install -m755 curl-8.13.0_linux-amd64-musl/curl /usr/local/bin/curl
+      - name: signup
+        run: |
+          URL="https://www.oxaam.com/invite/r/8QRKF"
+          UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+          echo "ip: $(curl -s https://api.ipify.org)"
+          jar=$(mktemp)
+          curl --impersonate chrome -s -c "$jar" -A "$UA" "$URL" -o /dev/null
+          em="ox$(openssl rand -hex 5)@${{ vars.MAIL_DOMAIN }}"
+          ph="$(shuf -i 7-9 -n1)$(shuf -i 100000000-999999999 -n1)"
+          curl --impersonate chrome -s -b "$jar" -c "$jar" -A "$UA" \
+            -H "Origin: https://www.oxaam.com" -H "Referer: $URL" -o /tmp/b -w '%{http_code}\n' \
+            --data-urlencode "name=Test User" --data-urlencode "email=$em" \
+            --data-urlencode "phone=$ph" --data-urlencode "password=Ox$(openssl rand -hex 5)!7" \
+            --data-urlencode "website=" --data-urlencode "fp=$(openssl rand -hex 32)" "$URL"
+          ! grep -q signupForm /tmp/b && echo SIGNUP_OK || echo SIGNUP_FAIL
