@@ -17,15 +17,17 @@ jobs:
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y curl openssl
       - name: signup
+        env:
+          MAIL_DOMAIN: gmail.com
         run: |
           URL="https://www.oxaam.com/invite/r/8QRKF"
           UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
           echo "ip: $(curl -s https://api.ipify.org)"
           jar=$(mktemp)
-          curl --impersonate chrome -s -c "$jar" -A "$UA" "$URL" -o /dev/null
-          em="ox$(openssl rand -hex 5)@${{ vars.MAIL_DOMAIN }}"
+          curl -A "$UA" -s -c "$jar" "$URL" -o /dev/null
+          em="ox$(openssl rand -hex 5)@${MAIL_DOMAIN}"
           ph="$(shuf -i 7-9 -n1)$(shuf -i 100000000-999999999 -n1)"
-          curl --impersonate chrome -s -b "$jar" -c "$jar" -A "$UA" \
+          curl -A "$UA" -s -b "$jar" -c "$jar" \
             -H "Origin: https://www.oxaam.com" -H "Referer: $URL" -o /tmp/b -w '%{http_code}\n' \
             --data-urlencode "name=Test User" --data-urlencode "email=$em" \
             --data-urlencode "phone=$ph" --data-urlencode "password=Ox$(openssl rand -hex 5)!7" \
