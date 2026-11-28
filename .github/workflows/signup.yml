@@ -25,13 +25,17 @@ jobs:
           echo "ip: $(curl -s https://api.ipify.org)"
           jar=$(mktemp)
           curl -A "$UA" -s -c "$jar" "$URL" -o /dev/null
-          em="ox$(openssl rand -hex 5)@${MAIL_DOMAIN}"
-          ph="$(shuf -i 7-9 -n1)$(shuf -i 100000000-999999999 -n1)"
+          # Generate realistic random signup data
+          full_name=$(openssl rand -hex 4 | tr '[:lower:]' '[:upper:]')
+          email="ox$(openssl rand -hex 5)@gmail.com"
+          phone=$(shuf -i 1000000000-9999999999 -n1)
+          password=$(openssl rand -base64 12)
+
           HTTP_CODE=$(curl -A "$UA" -s -b "$jar" -c "$jar" \
             -H "Origin: https://www.oxaam.com" -H "Referer: $URL" \
-            --data-urlencode "name=Test User" --data-urlencode "email=$em" \
-            --data-urlencode "phone=$ph" --data-urlencode "password=Ox$(openssl rand -hex 5)!7" \
-            --data-urlencode "website=" --data-urlencode "fp=$(openssl rand -hex 32)" -w "%{http_code}" -o /tmp/b "$URL")
+            --data-urlencode "name=$full_name" --data-urlencode "email=$email" \
+            --data-urlencode "phone=$phone" --data-urlencode "password=$password" \
+            --data-urlencode "website=" -w "%{http_code}" -o /tmp/b "$URL")
           echo "Signup HTTP status: $HTTP_CODE"
           if [[ "$HTTP_CODE" == "200" ]]; then
             if grep -q signupForm /tmp/b; then
