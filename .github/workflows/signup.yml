@@ -24,18 +24,34 @@ jobs:
           UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
           echo "ip: $(curl -s https://api.ipify.org)"
           jar=$(mktemp)
-          curl -A "$UA" -s -c "$jar" "$URL" -o /dev/null
+          # Initial request to get page and cookies
+          curl -s -c "$jar" -L "$URL" -o /tmp/page.html
+
+          # Extract CSRF token (fp) if present
+          fp=$(grep -oP 'name="fp" value="\K[^\"]+' /tmp/page.html || true)
+
           # Generate realistic random signup data
           full_name=$(openssl rand -hex 4 | tr '[:lower:]' '[:upper:]')
           email="ox$(openssl rand -hex 5)@gmail.com"
           phone=$(shuf -i 1000000000-9999999999 -n1)
           password=$(openssl rand -base64 12)
 
-          HTTP_CODE=$(curl -A "$UA" -s -b "$jar" -c "$jar" \
+          # Submit signup form with token
+          HTTP_CODE=$(curl -s -b "$jar" -c "$jar" -L \
             -H "Origin: https://www.oxaam.com" -H "Referer: $URL" \
-            --data-urlencode "name=$full_name" --data-urlencode "email=$email" \
-            --data-urlencode "phone=$phone" --data-urlencode "password=$password" \
-            --data-urlencode "website=" -w "%{http_code}" -o /tmp/b "$URL")
+            --data-urlencode "name=$full_name" \
+            --data-urlencode "email=$email" \
+            --data-urlencode "phone=$phone" \
+            --data-urlencode "password=$password" \
+            --data-urlencode "website=" \
+            --data-urlencode "fp=$fp" \
+            -w "%{http_code}" -o /tmp/result.html "$URL")
+          echo "Signup HTTP status: $HTTP_CODE"
+          if [[ "$HTTP_CODE" == "200" && $(grep -i "account created" /tmp/result.html || true) ]]; then
+            echo SIGNUP_OK
+          else
+            echo SIGNUP_FAIL
+          fi
           echo "Signup HTTP status: $HTTP_CODE"
           if [[ "$HTTP_CODE" == "200" ]]; then
             if grep -q signupForm /tmp/b; then
